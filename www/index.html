@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LENTERA</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="splash"><img src="logo.jpg" alt="LENTERA Perpustakaan Digital"></div>
+<div id="app"></div>
+<nav id="nav"></nav>
+<section id="detail" class="layer" hidden></section>
+<section id="reader" class="layer" hidden>
+  <div class="bar"><button id="close">Tutup</button><span id="rtitle"></span><button id="mark">Tandai</button></div>
+  <div id="stage"><canvas id="page"></canvas><div id="text"></div></div>
+  <div class="bar"><button id="prev">‹</button><button id="out">A−</button><span id="num"></span><button id="in">A+</button><button id="next">›</button></div>
+  <div class="bar"><button data-mode="terang">Terang</button><button data-mode="sepia">Sepia</button><button data-mode="gelap">Gelap</button><button id="marks">Penanda</button></div>
+</section>
+<script src="pdf.min.js"></script><script src="app.js"></script>
+</body></html>
