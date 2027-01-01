@@ -1,0 +1,15 @@
+{
+  "name": "perpustakaan-smp",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "node scripts/copy.js" },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.1.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "pdfjs-dist": "3.11.174"
+  },
+  "devDependencies": { "@capacitor/cli": "^6.2.0" }
+}

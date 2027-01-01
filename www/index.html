@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perpustakaan SMP</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="top"><div><h1 id="school"></h1><small>Baca di mana saja</small></div><button id="view">Daftar</button></div>
+<input id="q" type="search" placeholder="Cari judul atau penulis">
+<nav id="tabs"></nav></header>
+<div id="chips"></div>
+<p id="status" role="status"></p>
+<main id="list"></main>
+<button id="more" hidden>Tampilkan lebih banyak</button>
+<section id="reader" hidden>
+  <div class="bar"><button id="close">Tutup</button><span id="rtitle"></span></div>
+  <div id="stage"><canvas id="page"></canvas><div id="text"></div></div>
+  <div class="bar"><button id="prev">Sebelumnya</button><button id="out">−</button>
+  <span id="num"></span><button id="in">+</button><button id="next">Berikutnya</button></div>
+</section>
+<script src="pdf.min.js"></script><script src="app.js"></script>
+</body></html>
