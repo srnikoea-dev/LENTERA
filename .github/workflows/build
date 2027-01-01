@@ -11,6 +11,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
       - run: npm run build
+      - run: node scripts/katalog.js
       - run: npx cap add android
       - run: npx capacitor-assets generate --android
       - run: npx cap sync android
