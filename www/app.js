@@ -21,21 +21,35 @@ function make(b) {
 }
 const all = () => [...school, ...sibi, ...world];
 const json = async url => {
-  const r = await CapacitorHttp.get({ url, connectTimeout: 20000, readTimeout: 60000 });
+  const headers = url.startsWith(API) ? { Accept: 'application/json', Referer: 'https://buku.kemendikdasmen.go.id/', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' } : {};
+  const r = await CapacitorHttp.get({ url, headers, connectTimeout: 20000, readTimeout: 60000 });
   if (r.status >= 400) throw new Error('HTTP ' + r.status);
   return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
 };
 
+// Server SIBI kadang menolak permintaan tertentu, jadi dicoba beberapa bentuk.
+async function catalogue(ep) {
+  let last;
+  for (const q of ['?limit=2000&type_pdf&order_by=updated_at', '?limit=2000&order_by=updated_at', '?limit=100&type_pdf', '?limit=20', '']) {
+    try {
+      const list = (await json(API + ep + q)).results;
+      if (list?.length) return list;
+      last = new Error('data kosong');
+    } catch (e) { last = e; }
+  }
+  throw new Error(`${ep} (${last.message})`);
+}
+const convert = (list, type) => list.filter(b => b.attachment && !/guru/i.test(b.title))
+  .map(b => make({ title: b.title, writer: b.writer, image: b.image, url: b.attachment, class: b.class, type, year: b.publish_year || b.year, desc: b.description }));
+
 async function sync() {
+  status = 'Memuat katalog…'; render();
   const sources = [['getPenggerakTextBooks', 'teks'], ['getTextBooks', 'teks'], ['getNonTextBooks', 'bacaan']];
-  const res = await Promise.allSettled(sources.map(async ([ep, type]) => (await json(`${API}${ep}?limit=2000&order_by=updated_at`)).results
-    .filter(b => b.attachment && !/guru/i.test(b.title))
-    .map(b => make({ title: b.title, writer: b.writer, image: b.image, url: b.attachment, class: b.class, type,
-      year: b.publish_year || b.year, desc: b.description }))));
+  const res = await Promise.allSettled(sources.map(async ([ep, type]) => convert(await catalogue(ep), type)));
   const ok = res.flatMap(r => r.status === 'fulfilled' ? r.value : []);
   const failed = res.find(r => r.status === 'rejected');
   if (ok.length) { sibi = [...new Map([...(failed ? sibi : []), ...ok].map(b => [b.url, b])).values()]; save('sibi', sibi); }
-  status = failed ? 'Sebagian katalog gagal dimuat: ' + failed.reason.message : '';
+  status = failed ? 'Katalog SIBI gagal dimuat: ' + res.filter(r => r.status === 'rejected').map(r => r.reason.message).join(', ') : '';
   render();
 }
 async function loadWorld() {
@@ -50,6 +64,10 @@ async function loadWorld() {
   render();
 }
 async function local() {
+  try {
+    const snap = await (await fetch('katalog.json')).json();
+    if (!sibi.length) sibi = snap.flatMap(s => convert(s.results, s.type));
+  } catch {}
   try { school = (await (await fetch(KOLEKSI_URL, { cache: 'no-store' })).json()).filter(b => /\.(pdf|txt)/i.test(b.url)).map(make); save('school', school); } catch {}
   try { news = await (await fetch('pengumuman.json')).json(); } catch {}
   render();
@@ -80,7 +98,7 @@ const views = {
     const last = history()[0];
     const top = history().sort((a, b) => b.opens - a.opens).map(p => p.book);
     return head(`Halo, ${esc(user.nama)}`, `<div class="ava">${esc(user.nama[0].toUpperCase())}</div>`).replace('</h1>', '</h1><button id="bell">🔔</button>')
-      + search + (status ? `<p class="pad">${esc(status)}</p>` : '') + (last ? progressCard(last, 'Lanjutkan membaca') : '')
+      + search + (status ? `<p class="pad">${esc(status)} <button id="retry">Coba lagi</button></p>` : '') + (last ? progressCard(last, 'Lanjutkan membaca') : '')
       + (news[0] ? `<div class="card"><div><b>${esc(news[0].title)}</b><br>${esc(news[0].text)}</div></div>` : '')
       + chips() + row('Buku Terbaru', [...school, ...sibi]) + row('Paling Sering Dibaca', top) + row('Agama Islam', all().filter(b => b.cat === 'Agama Islam'));
   },
@@ -177,6 +195,7 @@ document.addEventListener('click', e => {
   else if (d.b) detail(shownBooks[d.b]);
   else if (d.cat) { cat = d.cat; if (cat === 'Bahasa Inggris' && !world.length) loadWorld(); go('katalog'); }
   else if (d.mode) mode(d.mode);
+  else if (t.id === 'retry') sync();
   else if (t.id === 'more') { limit += 30; if (cat === 'Bahasa Inggris' && results().length <= limit) loadWorld(); render(); }
   else if (t.id === 'bell') alert(news.map(n => n.title + '\n' + n.text).join('\n\n') || 'Belum ada pengumuman.');
   else if (t.id === 'logout' && confirm('Keluar? Riwayat dan favorit di HP ini akan dihapus.')) { user = null; prog = {}; fav = {}; ['user', 'prog', 'fav'].forEach(k => localStorage.removeItem(k)); go('home'); }
